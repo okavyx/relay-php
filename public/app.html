@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Relay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="/vendor/qrcode.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Calibri,Arial,sans-serif;background:#0F0F0F;color:#F8F9FB;min-height:100vh;display:flex;flex-direction:column}
+a{color:#F8F9FB;text-decoration:none}
+
+.pin-display{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.3rem;font-weight:700;color:#F8F9FB;letter-spacing:4px}
+.countdown{font-size:.78rem;color:#9BA0AB}
+.btn{border:none;border-radius:10px;padding:8px 16px;font-size:.88rem;cursor:pointer;font-weight:600;transition:all .15s}
+.btn-primary{background:rgba(229,177,3,.25);color:#F8F9FB;border:1px solid rgba(229,177,3,.3)}
+.btn-primary:hover{background:rgba(229,177,3,.35)}
+.btn-danger{background:rgba(179,55,46,.12);color:#E2A19B;border:1px solid rgba(179,55,46,.3)}
+.btn-danger:hover{background:rgba(179,55,46,.22)}
+.btn-copy{background:rgba(46,125,79,.15);color:#7FBF9A;border:1px solid rgba(46,125,79,.3);min-width:70px}
+.btn-copy:hover{background:rgba(46,125,79,.25)}
+.btn-small{padding:5px 10px;font-size:.78rem}
+
+.container{max-width:720px;margin:0 auto;padding:20px 16px;flex:1;width:100%}
+
+/* Landing */
+.landing{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 112px);gap:32px;text-align:center}
+.landing h1{font-size:1.8rem;font-weight:700}
+.landing p{color:#9BA0AB;max-width:400px}
+.landing-options{display:flex;flex-direction:column;gap:16px;width:100%;max-width:360px}
+.glass-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;backdrop-filter:blur(12px)}
+.glass-card h3{margin-bottom:12px;font-size:1rem}
+.pin-input-wrap{display:flex;gap:8px}
+.pin-input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:12px;font-size:16px;color:#F8F9FB;text-align:center;letter-spacing:8px;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+.pin-input:focus{border-color:rgba(229,177,3,.5)}
+.pin-input::placeholder{letter-spacing:2px;font-size:1rem}
+.signin-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:12px;color:#F8F9FB;font-size:.95rem;font-weight:600;text-decoration:none;transition:all .15s}
+.signin-btn:hover{background:rgba(255,255,255,.14)}
+.or-divider{color:#6A6E79;font-size:.82rem;text-transform:uppercase;letter-spacing:2px}
+
+/* Session view */
+.section{margin-bottom:24px}
+.section h2{font-size:1.1rem;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.snippet-input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;color:#F8F9FB;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;resize:vertical;min-height:80px;outline:none}
+.snippet-input:focus{border-color:rgba(229,177,3,.4)}
+.snippet-actions{display:flex;justify-content:flex-end;margin-top:8px}
+
+.snippet-item{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:8px;position:relative}
+.snippet-text{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;white-space:pre-wrap;word-break:break-all;line-height:1.5;color:#F8F9FB}
+.snippet-meta{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.snippet-time{font-size:.72rem;color:#6A6E79}
+.snippet-btns{display:flex;gap:6px}
+
+.file-upload-area{border:2px dashed rgba(255,255,255,.12);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:all .15s;color:#9BA0AB}
+.file-upload-area:hover{border-color:rgba(229,177,3,.4);background:rgba(229,177,3,.05)}
+.file-upload-area.dragging{border-color:rgba(229,177,3,.6);background:rgba(229,177,3,.1)}
+.file-item{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.file-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.file-name{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-size{font-size:.72rem;color:#6A6E79}
+.file-btns{display:flex;gap:6px;flex-shrink:0}
+
+.upload-progress{height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:8px;overflow:hidden;display:none}
+.upload-progress-bar{height:100%;background:#F8F9FB;border-radius:2px;width:0;transition:width .2s}
+
+.empty-state{text-align:center;color:#6A6E79;padding:40px 16px;font-size:.9rem}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(46,125,79,.2);color:#7FBF9A;border:1px solid rgba(46,125,79,.3);padding:10px 20px;border-radius:10px;font-size:.88rem;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:1000}
+.toast.show{opacity:1}
+
+.error-msg{color:#E2A19B;font-size:.84rem;margin-top:8px;text-align:center}
+
+.hidden{display:none!important}
+
+/* Light theme */
+[data-theme='light'] body, html.light body {
+  background: #F8F9FB;
+  color: #121828;
+}
+[data-theme='light'] a { color: #121828; }
+[data-theme='light'] .pin-display { color: #121828; }
+[data-theme='light'] .countdown { color: #6A6E79; }
+[data-theme='light'] .btn-primary {
+  background: rgba(18,24,40,0.1);
+  color: #121828;
+  border-color: rgba(18,24,40,0.3);
+}
+[data-theme='light'] .btn-primary:hover { background: rgba(18,24,40,0.18); }
+[data-theme='light'] .btn-danger {
+  background: rgba(179,55,46,0.08);
+  color: #B3372E;
+  border-color: rgba(179,55,46,0.25);
+}
+[data-theme='light'] .btn-danger:hover { background: rgba(179,55,46,0.15); }
+[data-theme='light'] .btn-copy {
+  background: rgba(46,125,79,0.08);
+  color: #2E7D4F;
+  border-color: rgba(46,125,79,0.25);
+}
+[data-theme='light'] .btn-copy:hover { background: rgba(46,125,79,0.15); }
+[data-theme='light'] .glass-card {
+  background: #ffffff;
+  border-color: #E6E8EC;
+  backdrop-filter: none;
+}
+[data-theme='light'] .pin-input {
+  background: #F8F9FB;
+  border-color: #E6E8EC;
+  color: #121828;
+}
+[data-theme='light'] .pin-input:focus { border-color: rgba(18,24,40,0.5); }
+[data-theme='light'] .signin-btn {
+  background: rgba(0,0,0,0.04);
+  border-color: #E6E8EC;
+  color: #121828;
+}
+[data-theme='light'] .signin-btn:hover { background: rgba(0,0,0,0.08); }
+[data-theme='light'] .or-divider { color: #6A6E79; }
+[data-theme='light'] .landing p { color: #6A6E79; }
+[data-theme='light'] .snippet-input {
+  background: #F8F9FB;
+  border-color: #E6E8EC;
+  color: #121828;
+}
+[data-theme='light'] .snippet-input:focus { border-color: rgba(18,24,40,0.4); }
+[data-theme='light'] .snippet-item {
+  background: #ffffff;
+  border-color: #E6E8EC;
+}
+[data-theme='light'] .snippet-text { color: #121828; }
+[data-theme='light'] .snippet-time { color: #6A6E79; }
+[data-theme='light'] .file-upload-area {
+  border-color: #E6E8EC;
+  color: #6A6E79;
+}
+[data-theme='light'] .file-upload-area:hover {
+  border-color: rgba(18,24,40,0.4);
+  background: rgba(18,24,40,0.04);
+}
+[data-theme='light'] .file-upload-area.dragging {
+  border-color: rgba(18,24,40,0.6);
+  background: rgba(18,24,40,0.08);
+}
+[data-theme='light'] .file-item {
+  background: #ffffff;
+  border-color: #E6E8EC;
+}
+[data-theme='light'] .file-size { color: #6A6E79; }
+[data-theme='light'] .upload-progress { background: #E6E8EC; }
+[data-theme='light'] .upload-progress-bar { background: #121828; }
+[data-theme='light'] .empty-state { color: #6A6E79; }
+[data-theme='light'] .error-msg { color: #B3372E; }
+[data-theme='light'] #sessionBar {
+  background: rgba(0,0,0,0.03) !important;
+  border-bottom-color: #E6E8EC !important;
+}
+
+/* Compose card — the main work area, gold-accented */
+.compose-card{background:linear-gradient(180deg,rgba(229,177,3,.04),rgba(255,255,255,.03));border:1px solid rgba(229,177,3,.28);border-radius:14px;padding:14px 14px 10px;margin-bottom:18px;box-shadow:0 8px 32px rgba(0,0,0,.25),0 0 0 1px rgba(229,177,3,.06) inset}
+.compose-card.is-focused{border-color:rgba(229,177,3,.55);box-shadow:0 10px 36px rgba(0,0,0,.3),0 0 0 1px rgba(229,177,3,.18) inset}
+.compose-label{display:flex;align-items:center;justify-content:space-between;font-size:.75rem;letter-spacing:1.5px;text-transform:uppercase;color:#E5B103;font-weight:700;margin-bottom:8px}
+.compose-label .compose-hint{font-size:.7rem;color:#9BA0AB;letter-spacing:.5px;text-transform:none;font-weight:500}
+.compose-textarea{width:100%;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px 14px;color:#F8F9FB;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.55;resize:vertical;min-height:180px;outline:none;transition:border-color .15s}
+.compose-textarea:focus{border-color:rgba(229,177,3,.4)}
+.compose-textarea::placeholder{color:#6A6E79}
+.compose-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+.compose-count{font-size:.72rem;color:#6A6E79;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+.compose-count.has-text{color:#9BA0AB}
+.btn-send{background:linear-gradient(180deg,#E5B103,#C8930A);color:#121828;border:none;padding:10px 22px;border-radius:10px;font-size:.92rem;font-weight:700;letter-spacing:.3px;cursor:pointer;box-shadow:0 4px 14px rgba(229,177,3,.25);transition:transform .12s,box-shadow .12s,opacity .15s}
+.btn-send:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(229,177,3,.35)}
+.btn-send:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.kbd{display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.7rem;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;color:#D7DAE0;margin:0 2px}
+[data-theme='light'] .compose-card{background:linear-gradient(180deg,#FDF6E0,#ffffff);border-color:rgba(200,147,10,.4);box-shadow:0 6px 24px rgba(0,0,0,.06)}
+[data-theme='light'] .compose-card.is-focused{border-color:#C8930A}
+[data-theme='light'] .compose-label{color:#121828}
+[data-theme='light'] .compose-label .compose-hint{color:#6A6E79}
+[data-theme='light'] .compose-textarea{background:#ffffff;border-color:#E6E8EC;color:#121828}
+[data-theme='light'] .compose-textarea:focus{border-color:#C8930A}
+[data-theme='light'] .compose-textarea::placeholder{color:#9BA0AB}
+[data-theme='light'] .compose-count.has-text{color:#6A6E79}
+[data-theme='light'] .btn-send{background:linear-gradient(180deg,#C8930A,#8F6907);color:#F8F9FB}
+[data-theme='light'] .kbd{background:#F8F9FB;border-color:#E6E8EC;color:#121828}
+
+/* Share popover — anchored under the session bar, same dim+blur backdrop as Archive */
+.share-pop-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:5000;display:none}
+.share-pop-backdrop.show{display:block}
+.share-pop{position:fixed;top:104px;left:50%;transform:translateX(-50%) translateY(-8px);width:min(420px,calc(100vw - 24px));background:#0F0F0F;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;z-index:5100;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-height:calc(100vh - 130px);overflow:auto}
+.share-pop.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.share-pop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}
+.share-pop-head h2{font-size:1.15rem;margin:0}
+.share-pop-pin{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:2rem;font-weight:700;color:#E5B103;letter-spacing:7px;text-align:center;display:block;margin:2px 0 6px}
+.share-pop-meta{text-align:center;font-size:.78rem;color:#9BA0AB;margin-bottom:10px}
+.share-pop-link{display:block;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;color:#F8F9FB;text-align:center;word-break:break-all;user-select:all;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:6px 10px;border-radius:8px;margin:6px 0}
+.share-pop-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+[data-theme='light'] .share-pop{background:#ffffff;border-color:#E6E8EC}
+[data-theme='light'] .share-pop-pin{color:#121828}
+[data-theme='light'] .share-pop-meta{color:#6A6E79}
+[data-theme='light'] .share-pop-link{color:#121828;background:#F8F9FB;border-color:#E6E8EC}
+.btn-share-bar{background:rgba(229,177,3,.18);color:#E5B103;border:1px solid rgba(229,177,3,.4)}
+.btn-share-bar:hover{background:rgba(229,177,3,.28)}
+.btn-share-bar.active{background:#E5B103;color:#121828;border-color:#E5B103}
+[data-theme='light'] .btn-share-bar{background:rgba(200,147,10,.12);color:#121828;border-color:rgba(200,147,10,.4)}
+[data-theme='light'] .btn-share-bar:hover{background:rgba(200,147,10,.2)}
+[data-theme='light'] .btn-share-bar.active{background:#C8930A;color:#F8F9FB;border-color:#C8930A}
+
+/* List header — light, no boxy section wrapper */
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 10px;padding:0 4px}
+.list-head h2{font-size:.78rem;letter-spacing:2px;text-transform:uppercase;color:#9BA0AB;font-weight:700;margin:0}
+.list-head .list-count{font-size:.72rem;color:#6A6E79;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+[data-theme='light'] .list-head h2{color:#6A6E79}
+
+/* Archive label save feedback */
+.archive-label-wrap{position:relative;margin-top:10px}
+.archive-label-input{padding-right:78px}
+.archive-label-state{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.7rem;font-weight:600;color:#6A6E79;pointer-events:none;transition:opacity .15s,color .15s;opacity:0}
+.archive-label-state.show{opacity:1}
+.archive-label-state.dirty{color:#E5B103}
+.archive-label-state.saved{color:#7FBF9A}
+.archive-label-input.dirty{border-color:rgba(229,177,3,.5)}
+[data-theme='light'] .archive-label-state.saved{color:#2E7D4F}
+
+/* Latest snippet highlight (okavyx gold) */
+.snippet-item.latest{border-color:rgba(229,177,3,.55);background:rgba(229,177,3,.07);box-shadow:0 0 0 1px rgba(229,177,3,.25);margin-top:14px}
+.latest-badge{position:absolute;top:-9px;left:14px;background:#E5B103;color:#121828;font-size:.6rem;font-weight:800;letter-spacing:1.5px;padding:2px 8px;border-radius:6px}
+[data-theme='light'] .snippet-item.latest{border-color:#C8930A;background:#FDF6E0;box-shadow:0 0 0 1px rgba(200,147,10,.3)}
+[data-theme='light'] .latest-badge{background:#C8930A;color:#F8F9FB}
+
+/* <pre> for snippet body — isolates selection, no bleed into siblings */
+pre.snippet-text{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#F8F9FB;margin:0;max-height:280px;overflow:auto;user-select:text;cursor:text;padding:2px 4px;border-radius:4px}
+pre.snippet-text:focus{outline:1px solid rgba(229,177,3,.4)}
+.snippet-item{user-select:none}
+[data-theme='light'] pre.snippet-text{color:#121828}
+
+.btn-copy.copied{background:rgba(46,125,79,.45);color:#F8F9FB;border-color:rgba(46,125,79,.6)}
+[data-theme='light'] .btn-copy.copied{background:#2E7D4F;color:#F8F9FB;border-color:#2E7D4F}
+
+.qr-wrap{display:flex;justify-content:center;margin:14px 0 4px}
+.qr-wrap canvas{background:#fff;padding:10px;border-radius:10px;display:block;max-width:170px;height:auto}
+
+.autocopy{display:flex;align-items:center;gap:8px;font-size:.82rem;color:#9BA0AB;cursor:pointer;padding:10px 12px;margin-bottom:12px;user-select:none;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px}
+.autocopy input{accent-color:#E5B103;width:16px;height:16px;cursor:pointer;margin:0}
+.autocopy label{cursor:pointer;flex:1}
+[data-theme='light'] .autocopy{color:#6A6E79;background:#ffffff;border-color:#E6E8EC}
+
+/* Archive controls on owner card */
+.archive-ctrl{background:rgba(229,177,3,.04);border:1px solid rgba(229,177,3,.15);border-radius:10px;padding:10px 12px;margin-top:14px;text-align:left}
+.archive-toggle{display:flex;align-items:center;gap:8px;font-size:.85rem;color:#F8F9FB;cursor:pointer;user-select:none}
+.archive-toggle input{accent-color:#E5B103;width:16px;height:16px;cursor:pointer;margin:0}
+.archive-label-input{margin-top:10px;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;color:#F8F9FB;font-size:.85rem;outline:none;font-family:inherit}
+.archive-label-input:focus{border-color:rgba(229,177,3,.5)}
+.archive-status{margin-top:10px;font-size:.78rem;color:#E5B103;font-weight:600;display:flex;align-items:center;gap:6px}
+[data-theme='light'] .archive-ctrl{background:#FDF6E0;border-color:rgba(200,147,10,.3)}
+[data-theme='light'] .archive-toggle{color:#121828}
+[data-theme='light'] .archive-label-input{background:#ffffff;border-color:#E6E8EC;color:#121828}
+[data-theme='light'] .archive-status{color:#121828}
+
+/* Archive viewer overlay */
+.archive-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:5000;overflow:auto;padding:var(--modal-top,104px) 12px 24px}
+.archive-card{max-width:760px;margin:0 auto;background:#0F0F0F;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px}
+.archive-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}
+.archive-head h2{font-size:1.15rem;margin:0}
+.archive-search{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;color:#F8F9FB;font-size:.95rem;outline:none;margin-bottom:14px;font-family:inherit}
+.archive-search:focus{border-color:rgba(229,177,3,.5)}
+[data-theme='light'] .archive-card{background:#ffffff;border-color:#E6E8EC}
+[data-theme='light'] .archive-search{background:#F8F9FB;border-color:#E6E8EC;color:#121828}
+
+.archive-entry{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;transition:background .15s;position:relative}
+.archive-entry:hover{background:rgba(255,255,255,.07);border-color:rgba(229,177,3,.3)}
+.archive-entry-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.archive-entry-label{font-weight:600;color:#F8F9FB;flex:1;min-width:0}
+.archive-entry-meta{font-size:.72rem;color:#6A6E79;white-space:nowrap}
+.archive-entry-preview{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;color:#9BA0AB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-theme='light'] .archive-entry{background:#ffffff;border-color:#E6E8EC}
+[data-theme='light'] .archive-entry:hover{background:#F8F9FB}
+[data-theme='light'] .archive-entry-label{color:#121828}
+[data-theme='light'] .archive-entry-meta{color:#6A6E79}
+[data-theme='light'] .archive-entry-preview{color:#6A6E79}
+
+.archive-back{background:transparent;border:none;color:#F8F9FB;cursor:pointer;font-size:.88rem;padding:4px 0;margin-bottom:10px;font-weight:600}
+.archive-back:hover{color:#FFFFFF}
+[data-theme='light'] .archive-back{color:#121828}
+
+/* Snippet type pills (segmented control inside compose label) */
+.compose-types{display:inline-flex;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:2px;gap:2px}
+.type-pill{background:transparent;border:none;color:#9BA0AB;font-size:.72rem;letter-spacing:.5px;text-transform:none;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
+.type-pill:hover{color:#F8F9FB}
+.type-pill.is-active[data-type='text']{background:rgba(229,177,3,.22);color:#E5B103}
+.type-pill.is-active[data-type='password']{background:rgba(60,69,92,.22);color:#C3C8D2}
+[data-theme='light'] .compose-types{background:#F8F9FB;border-color:#E6E8EC}
+[data-theme='light'] .type-pill{color:#6A6E79}
+[data-theme='light'] .type-pill:hover{color:#121828}
+[data-theme='light'] .type-pill.is-active[data-type='text']{background:rgba(200,147,10,.18);color:#121828}
+[data-theme='light'] .type-pill.is-active[data-type='password']{background:rgba(60,69,92,.14);color:#3C455C}
+
+/* Compose card — password mode */
+.compose-card[data-mode='password']{background:linear-gradient(180deg,rgba(60,69,92,.05),rgba(255,255,255,.03));border-color:rgba(60,69,92,.32);box-shadow:0 8px 32px rgba(0,0,0,.25),0 0 0 1px rgba(60,69,92,.08) inset}
+.compose-card[data-mode='password'].is-focused{border-color:rgba(60,69,92,.55);box-shadow:0 10px 36px rgba(0,0,0,.3),0 0 0 1px rgba(60,69,92,.2) inset}
+[data-theme='light'] .compose-card[data-mode='password']{background:linear-gradient(180deg,#F2F3F6,#ffffff);border-color:rgba(60,69,92,.4)}
+[data-theme='light'] .compose-card[data-mode='password'].is-focused{border-color:#3C455C}
+
+.password-wrap{position:relative;display:none}
+.compose-card[data-mode='password'] .password-wrap{display:block}
+.compose-card[data-mode='password'] .compose-textarea{display:none}
+.password-input{width:100%;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px 48px 14px 14px;color:#F8F9FB;font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.55;outline:none;transition:border-color .15s}
+.password-input:focus{border-color:rgba(60,69,92,.45)}
+.password-input::placeholder{color:#6A6E79}
+[data-theme='light'] .password-input{background:#ffffff;border-color:#E6E8EC;color:#121828}
+[data-theme='light'] .password-input:focus{border-color:#3C455C}
+[data-theme='light'] .password-input::placeholder{color:#9BA0AB}
+.btn-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#9BA0AB;font-size:1.05rem;padding:8px 10px;cursor:pointer;border-radius:6px;line-height:1}
+.btn-eye:hover{background:rgba(255,255,255,.06);color:#F8F9FB}
+[data-theme='light'] .btn-eye{color:#6A6E79}
+[data-theme='light'] .btn-eye:hover{background:#F8F9FB;color:#121828}
+
+/* Password snippet rendering — violet accent, masked by default */
+.snippet-item.is-password{border-color:rgba(60,69,92,.4);background:rgba(60,69,92,.05);border-left:4px solid #8A93A6}
+.snippet-item.is-password.latest{border-color:rgba(60,69,92,.6);background:rgba(60,69,92,.09);box-shadow:0 0 0 1px rgba(60,69,92,.3);border-left:4px solid #C3C8D2}
+[data-theme='light'] .snippet-item.is-password{border-color:rgba(60,69,92,.3);background:#F4F5F8;border-left:4px solid #3C455C}
+[data-theme='light'] .snippet-item.is-password.latest{border-color:rgba(60,69,92,.5);background:#EAECF1;box-shadow:0 0 0 1px rgba(60,69,92,.3);border-left:4px solid #3C455C}
+
+.type-badge{display:inline-flex;align-items:center;gap:4px;font-size:.62rem;font-weight:800;letter-spacing:1.5px;padding:2px 7px;border-radius:5px;text-transform:uppercase;background:rgba(60,69,92,.22);color:#C3C8D2;border:1px solid rgba(60,69,92,.4);margin-right:6px;vertical-align:middle}
+[data-theme='light'] .type-badge{background:#EEF0F4;color:#3C455C;border-color:rgba(60,69,92,.3)}
+pre.snippet-text{min-height:1.4em}
+pre.snippet-text.masked{letter-spacing:4px;color:#8A93A6;user-select:none;cursor:default}
+[data-theme='light'] pre.snippet-text.masked{color:#3C455C}
+.btn-reveal{background:rgba(60,69,92,.15);color:#C3C8D2;border:1px solid rgba(60,69,92,.35);min-width:42px}
+.btn-reveal:hover{background:rgba(60,69,92,.25)}
+[data-theme='light'] .btn-reveal{background:#EEF0F4;color:#3C455C;border-color:rgba(60,69,92,.3)}
+[data-theme='light'] .btn-reveal:hover{background:#E1E4EA}
+
+/* Extend button + countdown urgency states */
+.btn-extend{background:rgba(46,125,79,.15);color:#7FBF9A;border:1px solid rgba(46,125,79,.3)}
+.btn-extend:hover{background:rgba(46,125,79,.28)}
+.countdown.is-warning{color:#E5B103;font-weight:700}
+.countdown.is-critical{color:#E2867E;font-weight:700;animation:countdownPulse 1s ease-in-out infinite}
+.btn-extend.is-glow{background:linear-gradient(180deg,#E5B103,#C8930A);color:#121828;border-color:#E5B103;box-shadow:0 0 0 0 rgba(229,177,3,.6);animation:extendGlow 1.4s ease-in-out infinite}
+@keyframes countdownPulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes extendGlow{0%,100%{box-shadow:0 0 0 0 rgba(229,177,3,.55)}50%{box-shadow:0 0 0 8px rgba(229,177,3,0)}}
+[data-theme='light'] .btn-extend{background:rgba(46,125,79,.08);color:#2E7D4F;border-color:rgba(46,125,79,.25)}
+[data-theme='light'] .btn-extend:hover{background:rgba(46,125,79,.18)}
+[data-theme='light'] .countdown.is-warning{color:#121828}
+[data-theme='light'] .countdown.is-critical{color:#B3372E}
+[data-theme='light'] .btn-extend.is-glow{background:linear-gradient(180deg,#C8930A,#8F6907);color:#F8F9FB;border-color:#C8930A}
+
+/* Session tabs row (multi-session switcher) */
+.session-tabs{display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(255,255,255,.02);border-bottom:1px solid rgba(255,255,255,.05);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;flex-wrap:nowrap;mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 24px),transparent 100%);-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 24px),transparent 100%)}
+.session-tabs::-webkit-scrollbar{height:6px}
+.session-tabs::-webkit-scrollbar-thumb{background:rgba(229,177,3,.3);border-radius:3px}
+.session-chip{flex-shrink:0}
+.session-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 6px 5px 12px;color:#D7DAE0;font-size:.78rem;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s;white-space:nowrap}
+.session-chip:hover{background:rgba(255,255,255,.08);border-color:rgba(229,177,3,.3)}
+.session-chip.is-active{background:rgba(229,177,3,.16);border-color:rgba(229,177,3,.55);color:#F8F9FB;box-shadow:0 0 0 1px rgba(229,177,3,.2) inset}
+.session-chip .chip-pin{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:1.5px;color:#E5B103}
+.session-chip.is-active .chip-pin{color:#E5B103}
+.session-chip .chip-time{font-size:.7rem;color:#9BA0AB}
+.session-chip .chip-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(229,177,3,.22);color:#FFFFFF;font-size:.66rem;font-weight:700}
+.session-chip.has-new .chip-count{background:rgba(46,125,79,.28);color:#7FBF9A;animation:chipPulse 1.2s ease-out 1}
+@keyframes chipPulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.6)}100%{box-shadow:0 0 0 8px rgba(46,125,79,0)}}
+.session-chip .chip-close{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#9BA0AB;font-size:.7rem;background:transparent;transition:background .15s,color .15s;margin-left:2px}
+.session-chip .chip-close:hover{background:rgba(179,55,46,.22);color:#E2A19B}
+.session-chip.is-new{padding:5px 12px;background:transparent;border:1px dashed rgba(229,177,3,.4);color:#E5B103;font-weight:700}
+.session-chip.is-new:hover{background:rgba(229,177,3,.08);border-style:solid;border-color:rgba(229,177,3,.6)}
+[data-theme='light'] .session-tabs{background:rgba(0,0,0,.02);border-bottom-color:#E6E8EC}
+[data-theme='light'] .session-chip{background:#ffffff;border-color:#E6E8EC;color:#121828}
+[data-theme='light'] .session-chip:hover{background:#F8F9FB;border-color:rgba(200,147,10,.45)}
+[data-theme='light'] .session-chip.is-active{background:#FDF6E0;border-color:#C8930A;color:#121828}
+[data-theme='light'] .session-chip .chip-pin{color:#121828}
+[data-theme='light'] .session-chip .chip-time{color:#6A6E79}
+[data-theme='light'] .session-chip .chip-count{background:rgba(18,24,40,.12);color:#121828}
+[data-theme='light'] .session-chip.has-new .chip-count{background:rgba(46,125,79,.18);color:#2E7D4F}
+[data-theme='light'] .session-chip .chip-close{color:#6A6E79}
+[data-theme='light'] .session-chip .chip-close:hover{background:rgba(179,55,46,.12);color:#B3372E}
+[data-theme='light'] .session-chip.is-new{border-color:rgba(200,147,10,.5);color:#121828}
+
+@media(max-width:480px){
+  .topbar{padding:0 10px;gap:8px}
+  .pin-display{font-size:1.1rem;letter-spacing:3px}
+  .container{padding:14px 10px}
+}
+
+
+/* Theme variables */
+:root{
+  --gold:#E5B103;        /* Signal Gold — the accent, as a ground */
+  --gold-deep:#C8930A;   /* Deep Gold — kickers and large display only */
+  --gold-tint:#FDF6E0;
+  --ink:#121828;         /* Ink Navy — ALL text; never pure #000 */
+  --night:#0F0F0F;
+  --paper:#F8F9FB;
+  --slate:#6A6E79;
+  --slate-rev:#9BA0AB;   /* Slate reversed, for dark grounds */
+  --line:#E6E8EC;
+  --ok:#2E7D4F; --warn:#C8930A; --err:#B3372E; --info:#3C455C;
+}
+
+/* --- Type -----------------------------------------------------------------
+   Outfit is a DISPLAY face and is never set as body copy. Headings 18px and
+   up only, tracking slightly tight. Inter carries everything else. */
+h1,h2,h3,.landing h1,.share-pop-head h2,.archive-head h2{
+  font-family:Outfit,Inter,Calibri,Arial,sans-serif;
+  font-weight:700;letter-spacing:-.01em;
+}
+.landing h1{font-size:1.9rem;font-weight:800;letter-spacing:-.02em}
+body{background:var(--night);color:var(--paper)}
+[data-theme='light'] body,html.light body{background:var(--paper);color:var(--ink)}
+
+/* Kicker — the one sanctioned small gold type, per the brand spec:
+   Inter 600, 11px, uppercase, +22% tracking, Deep Gold. It is decorative
+   emphasis; the content beneath it carries the meaning. */
+.compose-label,.list-head h2{
+  font-family:Inter,sans-serif;font-weight:600;font-size:11px;
+  text-transform:uppercase;letter-spacing:.22em;color:var(--gold-deep);
+}
+.compose-label .compose-hint{letter-spacing:normal;text-transform:none;color:var(--slate-rev)}
+[data-theme='light'] .compose-label .compose-hint{color:var(--slate)}
+
+/* --- The single gold moment ----------------------------------------------
+   Landing: the primary action. Session view: Share. Popover: the PIN.
+   Everything else that used to be gold is stood down to neutral below. */
+.btn-send,.btn-extend.is-glow{
+  background:var(--gold);color:var(--ink);border:1px solid var(--gold);
+  box-shadow:none;font-weight:700;
+}
+.btn-send:hover{background:#F0C01F;transform:translateY(-1px);box-shadow:none}
+[data-theme='light'] .btn-send,[data-theme='light'] .btn-extend.is-glow{
+  background:var(--gold);color:var(--ink);border-color:var(--gold)
+}
+.share-pop-pin{color:var(--gold);font-family:'IBM Plex Mono',monospace}
+[data-theme='light'] .share-pop-pin{
+  color:var(--ink);background:var(--gold);border-radius:10px;padding:6px 0
+}
+
+/* Stood down from gold — restraint is the brand. These were each competing
+   for the accent and there can only be one per screen. */
+.compose-card{
+  background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.12);
+  box-shadow:0 8px 32px rgba(0,0,0,.25)
+}
+.compose-card.is-focused{border-color:var(--gold);box-shadow:none}
+[data-theme='light'] .compose-card{background:#ffffff;border-color:var(--line)}
+[data-theme='light'] .compose-card.is-focused{border-color:var(--gold-deep)}
+.snippet-item.latest{
+  border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.05);
+  box-shadow:none
+}
+.latest-badge{
+  background:transparent;color:var(--gold-deep);border:1px solid var(--gold-deep);
+  font-family:'IBM Plex Mono',monospace;font-weight:500;letter-spacing:.12em
+}
+[data-theme='light'] .snippet-item.latest{
+  border-color:var(--gold-deep);background:var(--gold-tint);box-shadow:none
+}
+[data-theme='light'] .latest-badge{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.archive-ctrl{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.10)}
+[data-theme='light'] .archive-ctrl{background:#ffffff;border-color:var(--line)}
+
+/* --- Links and focus ------------------------------------------------------
+   Links are Ink Navy on light and Paper on dark, never gold: gold fails AA as
+   text on both grounds. Underline carries the affordance so colour is not the
+   only signal. Focus is a gold RING, which is a transient UI state and passes
+   the 3:1 UI bar on both grounds. */
+a{color:var(--paper);text-decoration:underline;text-underline-offset:2px}
+[data-theme='light'] a{color:var(--ink)}
+.archive-back{color:var(--paper);text-decoration:underline}
+[data-theme='light'] .archive-back{color:var(--ink)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* --- Semantics (documented muted set, not a second accent) --------------- */
+.btn-copy,.btn-extend{background:rgba(46,125,79,.16);color:#7FBF9A;border:1px solid rgba(46,125,79,.42)}
+.btn-copy:hover,.btn-extend:hover{background:rgba(46,125,79,.26)}
+[data-theme='light'] .btn-copy,[data-theme='light'] .btn-extend{background:rgba(46,125,79,.10);color:var(--ok);border-color:rgba(46,125,79,.35)}
+.btn-danger{background:rgba(179,55,46,.14);color:#E2A19B;border:1px solid rgba(179,55,46,.4)}
+[data-theme='light'] .btn-danger{background:rgba(179,55,46,.08);color:var(--err);border-color:rgba(179,55,46,.3)}
+.countdown.is-warning{color:var(--gold-deep)}
+[data-theme='light'] .countdown.is-warning{color:var(--slate)}
+
+/* --- btn-primary: neutral, because the gold moment is spent elsewhere ---- */
+.btn-primary{background:rgba(255,255,255,.08);color:var(--paper);border:1px solid rgba(255,255,255,.18)}
+.btn-primary:hover{background:rgba(255,255,255,.14)}
+[data-theme='light'] .btn-primary{background:#ffffff;color:var(--ink);border-color:var(--line)}
+[data-theme='light'] .btn-primary:hover{background:var(--paper)}
+
+/* --- Password snippets: distinguished by FORM, not by a second hue -------
+   The brand allows no second bright accent, so the violet is gone. A password
+   is marked by the muted `info` ground, a mono badge, the masking itself and
+   the reveal control — four signals, none of which is colour alone. That is
+   the brand's own requirement, not a workaround. */
+.snippet-item.is-password{border-left:4px solid var(--info)}
+.type-badge{
+  background:transparent;color:var(--slate-rev);border:1px solid var(--slate);
+  font-family:'IBM Plex Mono',monospace;font-weight:500;letter-spacing:.12em
+}
+[data-theme='light'] .type-badge{color:var(--slate);border-color:var(--line);background:#ffffff}
+pre.snippet-text.masked{color:var(--slate-rev)}
+[data-theme='light'] pre.snippet-text.masked{color:var(--slate)}
+.type-pill.is-active[data-type='text']{background:rgba(229,177,3,.18);color:var(--gold)}
+.type-pill.is-active[data-type='password']{background:rgba(255,255,255,.10);color:var(--paper)}
+[data-theme='light'] .type-pill.is-active[data-type='text']{background:var(--gold-tint);color:var(--slate)}
+[data-theme='light'] .type-pill.is-active[data-type='password']{background:var(--paper);color:var(--ink)}
+
+/* --- Mono surfaces -------------------------------------------------------- */
+.pin-display,.pin-input,.share-pop-link,.compose-count,.chip-pin,.kbd,
+.snippet-text,pre.snippet-text,.archive-entry-preview,.list-count{
+  font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.pin-display{color:var(--gold)}
+[data-theme='light'] .pin-display{color:var(--ink)}
+
+
+/* --- Spending the gold ONCE, deliberately ---------------------------------
+   First pass of this re-skin put gold on the PIN, the Share button, the
+   session chip, "+ New", the compose card, both kickers and the LATEST badge.
+   That is seven hero moments, which is none. Reviewed on screen and cut back.
+
+   Relay's gold moment is THE PIN. It is the thing you read aloud or type on
+   the other device — the whole product in eight characters. Every other
+   element below is stood down to neutral so the PIN is the only thing on the
+   screen that glows. */
+
+/* The Share CTA stays primary by WEIGHT, not by hue: a solid paper button on
+   the dark ground reads as the loudest control without taking the accent. */
+#sessionBar .btn-share-bar,#sessionBar .btn-share-bar.active{
+  background:var(--paper);color:var(--ink);border:1px solid var(--paper);font-weight:700
+}
+#sessionBar .btn-share-bar:hover{background:#FFFFFF;border-color:#FFFFFF}
+[data-theme='light'] #sessionBar .btn-share-bar,
+[data-theme='light'] #sessionBar .btn-share-bar.active{
+  background:var(--ink);color:var(--paper);border-color:var(--ink)
+}
+
+/* Compose card: neutral at rest AND focused. Focus belongs on the field the
+   caret is in, not on a 400px card — a whole card lighting up is not a focus
+   indicator, it is decoration that happens to be triggered by focus. */
+.compose-card,.compose-card.is-focused,
+.compose-card[data-mode='password'],.compose-card[data-mode='password'].is-focused{
+  border-color:rgba(255,255,255,.12);box-shadow:0 8px 32px rgba(0,0,0,.25);background:rgba(255,255,255,.03)
+}
+[data-theme='light'] .compose-card,[data-theme='light'] .compose-card.is-focused,
+[data-theme='light'] .compose-card[data-mode='password'],
+[data-theme='light'] .compose-card[data-mode='password'].is-focused{
+  border-color:var(--line);background:#ffffff;box-shadow:0 6px 24px rgba(0,0,0,.06)
+}
+.compose-textarea:focus,.password-input:focus,.pin-input:focus,
+.archive-search:focus,.archive-label-input:focus,.snippet-input:focus{
+  border-color:var(--gold);outline:none
+}
+
+/* Session chips: neutral. A tab strip is navigation, not a hero. */
+.session-chip,.session-chip.is-active{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:var(--paper)
+}
+.session-chip.is-active{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.34)}
+.session-chip .chip-pin,.session-chip.is-active .chip-pin{color:var(--paper)}
+.session-chip.is-new{border:1px dashed rgba(255,255,255,.28);color:var(--slate-rev);background:transparent}
+.session-chip.is-new:hover{border-style:solid;border-color:rgba(255,255,255,.45);color:var(--paper)}
+.session-tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18)}
+[data-theme='light'] .session-chip,[data-theme='light'] .session-chip.is-active{
+  background:#ffffff;border-color:var(--line);color:var(--ink)
+}
+[data-theme='light'] .session-chip.is-active{background:var(--paper);border-color:var(--slate)}
+[data-theme='light'] .session-chip .chip-pin,
+[data-theme='light'] .session-chip.is-active .chip-pin{color:var(--ink)}
+[data-theme='light'] .session-chip.is-new{border-color:var(--line);color:var(--slate)}
+
+/* LATEST: a quiet mono tag. It marks the newest row; it is not an event. */
+.latest-badge{color:var(--slate-rev);border-color:var(--slate);background:var(--night)}
+[data-theme='light'] .latest-badge{background:#ffffff;color:var(--slate);border:1px solid var(--line)}
+.snippet-item.latest{border-color:rgba(255,255,255,.20);background:rgba(255,255,255,.05)}
+[data-theme='light'] .snippet-item.latest{border-color:var(--slate);background:#ffffff}
+
+/* THE moment. The only persistently gold thing on the screen. */
+.pin-display{color:var(--gold);font-weight:700}
+[data-theme='light'] .pin-display{
+  color:var(--ink);background:var(--gold);padding:2px 10px;border-radius:8px
+}
+
+
+/* The compose submit is a primary ACTION, and primary actions in this app are
+   solid paper on dark / solid ink on light. Gold is reserved for the PIN.
+   It was gold in the first pass and read as a muddy olive in its disabled
+   state (opacity .4 over a gold fill), which is what sent me back to look. */
+.btn-send{background:var(--paper);color:var(--ink);border:1px solid var(--paper)}
+.btn-send:hover{background:#FFFFFF;border-color:#FFFFFF}
+.btn-send:disabled{background:rgba(255,255,255,.14);color:var(--slate-rev);border-color:transparent;opacity:1}
+[data-theme='light'] .btn-send{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+[data-theme='light'] .btn-send:disabled{background:var(--line);color:var(--slate);border-color:transparent;opacity:1}
+.btn-extend.is-glow{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+
+
+
+
+
+/* Kickers: Deep Gold on the dark ground (5.2:1, fine) and Slate on light.
+   The spec defines the kicker as Deep Gold, and also says anything a reader
+   must read carries Ink Navy — on Paper, Deep Gold is 2.61:1, so the two
+   statements collide and the accessible one wins. Gold keeps its borders and
+   fills throughout; only the foreground changes. */
+[data-theme='light'] .compose-label,[data-theme='light'] .list-head h2{color:var(--slate)}
+/* The popover PIN on light: Ink ON a gold fill (8.95:1) — the sanctioned way
+   to spend the accent on a light ground. */
+[data-theme='light'] .share-pop-pin{
+  color:var(--ink);background:var(--gold);border-radius:10px;padding:6px 0
+}
+/* WHO SENT IT (2026-09-24). A nudge, not a chat screen: each side's snippets
+   lean toward their own edge and carry a faint wash. The lean is relative
+   (yours right, theirs left); the wash follows the sender and matches on both
+   screens: owner = Gold Tint, the documented subtle gold wash; PIN guest =
+   Info slate. Both are documented palette tokens used as GROUNDS at low
+   strength, so text stays Ink / Paper and gold remains a wash, not a moment. */
+.snippet-item.is-mine{margin-left:14%}
+.snippet-item.is-theirs{margin-right:14%}
+@media(max-width:480px){.snippet-item.is-mine{margin-left:8%}.snippet-item.is-theirs{margin-right:8%}}
+.snippet-item.from-owner,.snippet-item.from-owner.latest{background:rgba(229,177,3,.06);border-color:rgba(229,177,3,.22)}
+.snippet-item.from-guest,.snippet-item.from-guest.latest{background:rgba(60,69,92,.30);border-color:rgba(155,160,171,.24)}
+[data-theme='light'] .snippet-item.from-owner,[data-theme='light'] .snippet-item.from-owner.latest{background:var(--gold-tint);border-color:rgba(200,147,10,.35)}
+[data-theme='light'] .snippet-item.from-guest,[data-theme='light'] .snippet-item.from-guest.latest{background:rgba(60,69,92,.07);border-color:rgba(60,69,92,.22)}
+.snippet-item.from-owner.latest,.snippet-item.from-guest.latest{box-shadow:0 0 0 1px var(--slate)}
+
+/* PRIVACY SCREEN. Hidden snippets read as a quiet placeholder, not an alert. */
+pre.snippet-text.obscured{filter:blur(4px);user-select:none;-webkit-user-select:none;pointer-events:none}
+.snippet-btns .btn:disabled{opacity:.35;cursor:not-allowed}
+#hideAllBtn.is-on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+[data-theme='light'] #hideAllBtn.is-on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.archive-note{font-size:.72rem;color:var(--slate-rev);margin:4px 0 0 26px}
+[data-theme='light'] .archive-note{color:var(--slate)}
+.compose-left{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap}
+.compose-opt{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;color:var(--slate-rev);cursor:pointer;user-select:none}
+.compose-opt input{accent-color:var(--gold);margin:0}
+[data-theme='light'] .compose-opt{color:var(--slate)}
+.burn-state{font-size:.88rem;color:var(--paper);padding:2px 0 4px}
+[data-theme='light'] .burn-state{color:var(--ink)}
+.burn-note{font-size:.72rem;color:var(--slate-rev);margin-top:6px}
+[data-theme='light'] .burn-note{color:var(--slate)}
+.file-item.has-thumb{gap:12px}
+.file-thumb-btn{flex:0 0 auto;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:transparent;cursor:zoom-in;overflow:hidden;width:72px;height:54px}
+[data-theme='light'] .file-thumb-btn{border-color:var(--line)}
+.file-thumb{width:100%;height:100%;object-fit:cover;display:block}
+body.privacy-all .file-thumb{filter:blur(8px)}
+.image-preview-overlay{position:fixed;inset:0;background:rgba(15,15,15,.88);z-index:6000;display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.image-preview-overlay figure{margin:0;max-width:100%;max-height:100%;text-align:center}
+.image-preview-overlay img{max-width:92vw;max-height:84vh;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.image-preview-overlay figcaption{color:var(--slate-rev);font-size:.8rem;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div id="sessionBar" class="hidden" style="display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 16px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap">
+  <span style="display:inline-flex;align-items:center;gap:10px">
+    <span id="sessionPin" class="pin-display"></span>
+    <span id="countdown" class="countdown"></span>
+  </span>
+  <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">
+    <button id="shareBarBtn" class="btn btn-share-bar btn-small hidden" data-act="toggle-share-pop">📲 Share</button>
+    <button id="extendBtn" class="btn btn-extend btn-small hidden" data-act="extend-session" title="Add another hour to this session">♻️ Extend</button>
+    <button id="archiveBtn" class="btn btn-primary btn-small hidden" data-act="open-archive">📚 Archive</button>
+    <button id="hideAllBtn" class="btn btn-primary btn-small" data-act="hide-all" title="Hide every snippet on this screen only">🙈 Hide all</button>
+    <button id="closeBtn" class="btn btn-danger btn-small" data-act="close-session">Close</button>
+    <button id="signOutBtn" class="btn btn-small" data-act="sign-out" title="Sign out of Relay">Sign out</button>
+  </span>
+</div>
+
+<div id="sessionTabs" class="session-tabs hidden"></div>
+
+<div id="sharePopBackdrop" class="share-pop-backdrop" data-dismiss="share-pop"></div>
+<div id="sharePop" class="share-pop" role="dialog" aria-label="Share session details">
+  <div class="share-pop-head">
+    <h2>📲 Share session</h2>
+    <button class="btn btn-primary btn-small" data-act="close-share-pop">Close</button>
+  </div>
+  <span id="ownerPin" class="share-pop-pin"></span>
+  <div id="ownerCountdown" class="share-pop-meta"></div>
+  <div id="joinLink" class="share-pop-link"></div>
+  <div class="qr-wrap"><canvas id="qrCanvas" width="160" height="160" title="Scan to join"></canvas></div>
+  <div class="share-pop-actions">
+    <button class="btn btn-copy btn-small" data-act="copy-pin">Copy PIN</button>
+    <button class="btn btn-copy btn-small" data-act="copy-share-link">Copy Link</button>
+  </div>
+  <div class="archive-ctrl">
+    <label class="archive-toggle"><input type="checkbox" id="archiveToggle"/><span>💾 Save this session to my archive</span></label>
+    <div class="archive-note">Text only. Passwords are never saved.</div>
+    <div class="archive-label-wrap hidden" id="archiveLabelWrap">
+      <input type="text" id="archiveLabel" class="archive-label-input" placeholder="Label (optional) — e.g. Acme Co PowerShell debug" maxlength="200"/>
+      <span id="archiveLabelState" class="archive-label-state"></span>
+    </div>
+    <div id="archiveStatus" class="archive-status hidden">● Archiving — snippets are being saved to your private archive</div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Landing / Join -->
+  <div id="landing" class="landing">
+    <div>
+      <h1>📲 Relay</h1>
+      <p>Share text and files between devices. No login needed on the other end.</p>
+    </div>
+    <div class="landing-options">
+      <div class="glass-card">
+        <h3>📱 Trusted Device</h3>
+        <a class="signin-btn" href="/login.php">
+          Sign in as owner →
+        </a>
+      </div>
+      <div class="or-divider">— or —</div>
+      <div class="glass-card">
+        <h3>💻 Join with PIN</h3>
+        <div class="pin-input-wrap">
+          <input id="pinInput" class="pin-input" type="text" maxlength="8" inputmode="text" pattern="[a-z0-9]*" placeholder="enter pin" autocomplete="off"/>
+          <button class="btn btn-primary" data-act="join-pin">Join</button>
+        </div>
+        <div id="pinError" class="error-msg hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner: Create/Manage -->
+  <div id="ownerView" class="hidden">
+    <div class="compose-card" id="ownerCompose" data-mode="text">
+      <div class="compose-label">
+        <span class="compose-types" data-role="owner">
+          <button type="button" class="type-pill is-active" data-type-pill="text" data-role="owner">📝 Text</button>
+          <button type="button" class="type-pill" data-type-pill="password" data-role="owner">🔒 Password</button>
+        </span>
+        <label class="compose-hint" style="cursor:pointer"><input type="checkbox" id="autoCopyToggle" style="vertical-align:middle;margin-right:4px;accent-color:#E5B103"/>Auto-copy newest</label>
+      </div>
+      <textarea id="snippetInput_owner" class="compose-textarea" placeholder="Paste text, commands, URLs… anything you want on the other device."></textarea>
+      <div class="password-wrap">
+        <input id="passwordInput_owner" class="password-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the password to share"/>
+        <button type="button" class="btn-eye" data-eye-role="owner" aria-label="Show password">👁</button>
+      </div>
+      <div class="compose-foot">
+        <span class="compose-left"><span class="compose-count" id="composeCount_owner">0 chars</span>
+          <label class="compose-opt" title="The other side can receive it once, then it is destroyed"><input type="checkbox" id="burnToggle_owner"/>🔥 Burn after reading</label>
+          <label class="compose-opt" title="It arrives hidden on the other side until they press Show"><input type="checkbox" id="sendHiddenToggle_owner"/>🙈 Send hidden</label></span>
+        <div style="display:flex;align-items:center;gap:10px"><span class="compose-hint"><span class="kbd kbd-mod">⌘</span><span class="kbd">↵</span> to share</span><button class="btn-send" id="sendBtn_owner" data-act="send-snippet" data-role="owner" disabled>Share</button></div>
+      </div>
+    </div>
+
+    <div id="ownerSnippetsList"></div>
+    <div id="ownerFilesArea"></div>
+  </div>
+
+  <!-- Guest: Active session -->
+  <div id="guestView" class="hidden">
+    <div class="compose-card" id="guestCompose" data-mode="text">
+      <div class="compose-label">
+        <span class="compose-types" data-role="guest">
+          <button type="button" class="type-pill is-active" data-type-pill="text" data-role="guest">📝 Text</button>
+          <button type="button" class="type-pill" data-type-pill="password" data-role="guest">🔒 Password</button>
+        </span>
+        <label class="compose-hint" style="cursor:pointer"><input type="checkbox" id="autoCopyToggleGuest" style="vertical-align:middle;margin-right:4px;accent-color:#E5B103"/>Auto-copy newest</label>
+      </div>
+      <textarea id="snippetInput_guest" class="compose-textarea" placeholder="Paste text, commands, URLs…"></textarea>
+      <div class="password-wrap">
+        <input id="passwordInput_guest" class="password-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the password to share"/>
+        <button type="button" class="btn-eye" data-eye-role="guest" aria-label="Show password">👁</button>
+      </div>
+      <div class="compose-foot">
+        <span class="compose-left"><span class="compose-count" id="composeCount_guest">0 chars</span>
+          <label class="compose-opt" title="The other side can receive it once, then it is destroyed"><input type="checkbox" id="burnToggle_guest"/>🔥 Burn after reading</label>
+          <label class="compose-opt" title="It arrives hidden on the other side until they press Show"><input type="checkbox" id="sendHiddenToggle_guest"/>🙈 Send hidden</label></span>
+        <div style="display:flex;align-items:center;gap:10px"><span class="compose-hint"><span class="kbd kbd-mod">⌘</span><span class="kbd">↵</span> to share</span><button class="btn-send" id="sendBtn_guest" data-act="send-snippet" data-role="guest" disabled>Share</button></div>
+      </div>
+    </div>
+    <div id="guestSnippetsList"></div>
+    <div id="guestFilesArea"></div>
+  </div>
+</div>
+
+<div id="archiveView" class="archive-overlay hidden" data-dismiss="archive">
+  <div class="archive-card">
+    <div class="archive-head">
+      <h2>📚 Your archive</h2>
+      <button class="btn btn-primary btn-small" data-act="close-archive">Close</button>
+    </div>
+    <input id="archiveSearch" class="archive-search" placeholder="Search across all archived snippets…"/>
+    <div id="archiveBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
