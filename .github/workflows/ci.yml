@@ -23,4 +23,5 @@ jobs:
           extensions: pdo_sqlite, mbstring, fileinfo
       - run: bash tests/check.sh
       - run: php tests/local-test.php
+      - run: python3 tests/readme_images.py
       - run: python3 tests/package.py

@@ -1,12 +1,25 @@
-# Relay (PHP)
+# ![Okavyx Relay. Share text and files between devices on your own PHP host.](docs/images/banner.png)
 
-A lightweight, self-hosted cross-device clipboard and file relay for ordinary PHP web hosting (cPanel and the like).
+Relay is a self-hosted clipboard for two or more devices. Share a link, a screenshot or a file from your computer and pick it up in a browser on your phone. Relay runs on ordinary PHP hosting with SQLite. There’s no separate database server or Composer build step.
 
-Sign in on your own device to start a temporary share session, then join from any other device — a client PC, a phone, or a borrowed machine — using an **8-character PIN** or **QR code** with **no login required on the other end**. Pass text snippets, burn-after-reading passwords, screenshots, and files back and forth; sessions expire automatically after 2 hours (extended automatically on activity, or manually with **Extend**).
+## One session, two devices
 
-There is no external database and no Composer build step. PHP's built-in SQLite (`PDO_SQLITE`) and files on disk are the entire state.
+Sign in as the owner and select **Share** in the top bar. On the other device, scan the QR code or enter the eight-character PIN. Guests don’t need an account.
 
-**Setting it up:** see [SETUP.md](SETUP.md).
+In this example the owner sends a link to meeting notes. The guest replies from a phone-sized browser. Both views show the same conversation.
+
+<p>
+  <a href="docs/images/owner.png"><img src="docs/images/owner.png" width="70%" alt="Desktop owner view showing a shared meeting link and the guest’s reply"></a>
+  <a href="docs/images/guest.png"><img src="docs/images/guest.png" width="27%" alt="Mobile guest view showing the received link and the reply Got it. Thanks!"></a>
+</p>
+
+*Select either screenshot to enlarge it. The test session shown here has ended.*
+
+**Keep the PIN private while the session is active.** It lets another device join. On the owner’s device, choose **Close** and confirm **End Session** to end access. Signing out, closing a tab or leaving as a guest keeps the session open until it expires. Sessions start with two hours and can be extended.
+
+Enable HTTPS on your host to protect data in transit. **The host can read stored content.** See the [security and privacy model](#security--privacy-model) before sharing sensitive information.
+
+[Set up Relay on your hosting account](SETUP.md) or [run it locally](#run-locally).
 
 ## What's in the folder
 
@@ -26,7 +39,7 @@ There is no external database and no Composer build step. PHP's built-in SQLite 
 - **Uploaded files cannot execute.** Uploads are saved outside `public/` under random UUID `.bin` filenames, dangerous MIME types (HTML, SVG, JS, PHP) are coerced to `application/octet-stream`, and downloads always send `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
 - **Strict Content Security Policy.** `script-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`.
 
-> **Threat model note:** Relay protects data in transit over HTTPS and deletes expired sessions automatically, but it is **not** end-to-end encrypted — the web host can read stored text and files while a session is live or archived. Always run Relay on HTTPS.
+> **Threat model note:** Relay deletes expired sessions automatically. It does **not** use end-to-end encryption. The web host can read stored text and files, including archived text. Always enable HTTPS on your host.
 
 ## Run locally
 
