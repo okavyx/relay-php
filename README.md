@@ -17,7 +17,7 @@ In this example the owner sends a link to meeting notes. The guest replies from 
 
 **Keep the PIN private while the session is active.** It lets another device join. On the owner’s device, choose **Close** and confirm **End Session** to end access. Signing out, closing a tab or leaving as a guest keeps the session open until it expires. Sessions start with two hours and can be extended.
 
-Relay uses HTTPS in transit. **The host can read stored content.** See the [security and privacy model](#security--privacy-model) before sharing sensitive information.
+Enable HTTPS on your host to protect data in transit. **The host can read stored content.** See the [security and privacy model](#security--privacy-model) before sharing sensitive information.
 
 [Set up Relay on your hosting account](SETUP.md) or [run it locally](#run-locally).
 
@@ -39,7 +39,7 @@ Relay uses HTTPS in transit. **The host can read stored content.** See the [secu
 - **Uploaded files cannot execute.** Uploads are saved outside `public/` under random UUID `.bin` filenames, dangerous MIME types (HTML, SVG, JS, PHP) are coerced to `application/octet-stream`, and downloads always send `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
 - **Strict Content Security Policy.** `script-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`.
 
-> **Threat model note:** Relay protects data in transit over HTTPS and deletes expired sessions automatically, but it is **not** end-to-end encrypted — the web host can read stored text and files while a session is live or archived. Always run Relay on HTTPS.
+> **Threat model note:** Relay deletes expired sessions automatically. It does **not** use end-to-end encryption. The web host can read stored text and files, including archived text. Always enable HTTPS on your host.
 
 ## Run locally
 
